@@ -16,6 +16,7 @@ import sys
 import time
 
 from .config import ROOT, load_env
+from .core import MemoryToolError
 from .tunnel import NO_WINDOW, is_open, local_port, ssh_binary, ssh_options, tunnel_command
 
 DEFAULT_TOKEN_COMMAND = "python3 /srv/ai-memory/issue-memory-token.py"
@@ -90,7 +91,10 @@ def main(argv: list[str] | None = None) -> None:
         from .init_collection import main as run
     else:
         from .server import main as run
-    run()
+    try:
+        run()
+    except MemoryToolError as error:
+        fail(str(error))
 
 
 if __name__ == "__main__":

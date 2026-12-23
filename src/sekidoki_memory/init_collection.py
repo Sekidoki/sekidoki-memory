@@ -19,10 +19,7 @@ def init(memory: MemoryStore) -> str:
 
 def main():
     settings = Settings.from_env()
-    try:
-        result = init(MemoryStore(settings))
-    except MemoryToolError as error:
-        raise SystemExit(f"ERROR: {error}") from None
+    result = init(MemoryStore(settings))
     print(f"MEMORY_V2_INIT_OK: collection {settings.collection} {result}")
 
 
