@@ -13,7 +13,7 @@ AI 客戶端 ──stdio── sekidoki-memory（本機 FastEmbed） ── 127.
 
 ## 需求
 
-- [uv](https://docs.astral.sh/uv/)（會自動取得 Python 3.12）
+- [uv](https://docs.astral.sh/uv/)（會自動取得 Python 3.14）
 - Git
 - 模式 A：Docker。模式 B：一台可用 SSH 金鑰登入的伺服器
 - 首次搜尋會下載約 235 MB 的 Embedding 模型到 `model-cache/`
@@ -143,6 +143,33 @@ env = { MEMORY_CLIENT = "codex", MEMORY_MODE = "read_write" }
 | `sekidoki-memory service install｜status｜uninstall` | macOS／Linux 的背景 Tunnel 服務（見上文） |
 
 設定變數見 [.env.example](.env.example)；工具清單、資料格式與安全限制見 [docs/reference.md](docs/reference.md)。
+
+## 更新版本
+
+AI 客戶端直接執行版本庫裡的程式。`git pull` 之後、`uv sync` 完成之前啟動的客戶端可能起不來，所以更新前先關閉所有使用記憶 MCP 的客戶端。
+
+### Windows
+
+`.venv` 被任何程序佔用時，`uv sync` 會中途失敗並留下壞掉的環境（關閉程序後重跑即可修復）。
+
+```powershell
+Stop-ScheduledTask SekidokiMemory-Tunnel          # 有安裝排程才需要
+# 關閉所有 AI 客戶端後，確認下一行沒有列出任何程序
+Get-Process | Where-Object Path -like "$PWD\.venv\*"
+git pull
+uv sync --locked
+uv run --no-sync sekidoki-memory probe
+Start-ScheduledTask SekidokiMemory-Tunnel
+```
+
+### macOS／Linux
+
+```bash
+git pull
+uv sync --locked
+uv run --no-sync sekidoki-memory probe
+uv run --no-sync sekidoki-memory service install --force    # 有安裝背景服務才需要
+```
 
 ## 遷移到新電腦
 
