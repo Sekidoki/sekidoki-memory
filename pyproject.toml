@@ -3,9 +3,9 @@ name = "sekidoki-memory-mcp"
 version = "0.2.0"
 description = "Local, collection-scoped Qdrant memory MCP with guarded CRUD"
 readme = "README.md"
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.14,<3.15"
 dependencies = [
-    "mcp>=1.20,<2",
+    "mcp>=2.4,<3",
     "fastembed>=0.5,<1",
 ]
 
@@ -22,7 +22,7 @@ packages = ["src/sekidoki_memory"]
 
 [tool.ruff]
 line-length = 120
-target-version = "py312"
+target-version = "py314"
 # Verbatim copies of the server files
 extend-exclude = ["deploy/vps"]
 

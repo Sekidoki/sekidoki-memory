@@ -11,7 +11,7 @@
 | `MEMORY_MODE` | 預設 `read_only`；要寫入才設 `read_write` |
 | `FASTEMBED_CACHE_PATH` | 模型快取位置，啟動器預設為版本庫下的 `model-cache/` |
 
-MCP 使用 Python SDK v1（FastMCP），不混用不相容的 SDK v2。
+MCP 使用 Python SDK v2（`MCPServer`）。SDK 只把 `ToolError` 的訊息傳給客戶端，其他例外一律換成籠統的錯誤；新增工具時用 `server.py` 的 `@tool`，它會把 `MemoryToolError` 轉成 `ToolError`。
 
 ## 各工具
 
