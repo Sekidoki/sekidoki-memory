@@ -1,0 +1,20 @@
+# Local Qdrant for development or single-machine use.
+#   docker compose --env-file .env -f deploy/compose.yaml up -d
+# QDRANT_PORT must match the port in QDRANT_URL.
+name: sekidoki-memory
+
+services:
+  qdrant:
+    image: qdrant/qdrant:${QDRANT_VERSION:-v1.20.4}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${QDRANT_PORT:-6333}:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    environment:
+      QDRANT__SERVICE__API_KEY: "${QDRANT_API_KEY:?Set QDRANT_API_KEY in .env}"
+      QDRANT__SERVICE__JWT_RBAC: "true"
+      QDRANT__TELEMETRY_DISABLED: "true"
+
+volumes:
+  qdrant-data:
