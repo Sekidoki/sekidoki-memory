@@ -73,13 +73,25 @@ def connect() -> None:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="sekidoki-memory", description="Sekidoki Memory MCP")
-    parser.add_argument(
-        "command", nargs="?", default="serve", choices=("serve", "probe", "init", "tunnel"),
-        help="serve: MCP over stdio (default); probe: read-only check; "
-             "init: create the collection if missing; tunnel: keep the SSH tunnel open",
-    )
-    command = parser.parse_args(argv).command
+    commands = parser.add_subparsers(dest="command", metavar="command")
+    commands.add_parser("serve", help="MCP over stdio (default)")
+    commands.add_parser("probe", help="read-only check")
+    commands.add_parser("init", help="create the collection if missing")
+    commands.add_parser("tunnel", help="keep the SSH tunnel open in the foreground")
+    service = commands.add_parser("service", help="macOS/Linux: run the tunnel at login")
+    service.add_argument("action", choices=("install", "status", "uninstall"))
+    service.add_argument("--force", action="store_true", help="replace an installed service")
+    service.add_argument("--dry-run", action="store_true", help="show what would change, change nothing")
+    args = parser.parse_args(argv)
+    command = args.command or "serve"
 
+    if command == "service":
+        from .service import run_action
+        try:
+            run_action(args.action, force=args.force, dry_run=args.dry_run)
+        except MemoryToolError as error:
+            fail(str(error))
+        return
     if command == "tunnel":
         from .tunnel import keep_alive
         keep_alive()
