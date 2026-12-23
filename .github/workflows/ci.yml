@@ -12,7 +12,9 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # macos-latest is Apple Silicon; Intel Macs have no onnxruntime build.
+        os: [ubuntu-latest, windows-latest, macos-latest]
+      fail-fast: false
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -20,6 +22,21 @@ jobs:
       - run: uv sync --locked
       - run: uv run --no-sync ruff check
       - run: uv run --no-sync python -m unittest discover -s tests -v
+      - name: Install, run and remove the tunnel service
+        if: runner.os != 'Windows'
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo loginctl enable-linger "$USER"
+            export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          fi
+          # A host that never resolves: the keeper must stay up and keep retrying.
+          echo 'SEKIDOKI_SSH_HOST=ci.invalid' > .env
+          uv run --no-sync sekidoki-memory service install
+          for _ in $(seq 30); do grep -q 'SSH exited' tunnel.log 2>/dev/null && break; sleep 1; done
+          cat tunnel.log
+          grep -q 'SSH exited' tunnel.log
+          uv run --no-sync sekidoki-memory service status
+          uv run --no-sync sekidoki-memory service uninstall
 
   integration:
     runs-on: ubuntu-latest
