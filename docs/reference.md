@@ -1,54 +1,17 @@
-# Sekidoki Memory MCP v2（0.2.0，測試版）
+# 參考：工具、資料格式與安全限制
 
-Codex、Claude Code 與 Google Antigravity 各自使用獨立設定；本專案只提供共用 Qdrant 記憶操作介面。不會修改任何 AI 的原生配置、不會部署 VPS 模型、不會重新建立 Collection。
-
-## 安裝（Windows PowerShell 7）
-
-將 ZIP 解壓縮至獨立的 `%LOCALAPPDATA%\SekidokiMemory\mcp-v2`，不覆蓋原有 `memory.ps1` 或 `Start-SekidokiMemory.ps1`。在解壓後包含 `pyproject.toml` 的目錄執行：
-
-```powershell
-Set-Location "$env:LOCALAPPDATA\SekidokiMemory\mcp-v2"
-uv sync --python 3.12
-uv run --no-sync python -m unittest discover -s tests -v
-```
-
-此 ZIP 未附第三方套件、模型權重或憑證，也未預先產生 lockfile。首次安裝需要連線下載依賴；uv 會建立本地 `uv.lock`。日後保留該 lockfile，使用 `uv sync --locked` 重新建立相同依賴版本。MCP 使用 Python SDK v1（FastMCP），不混用不相容的 SDK v2。
-
-## 在使用原有 SSH Tunnel 與 JWT 的工作階段做唯讀驗證
-
-先按照既有方式啟動 `Start-SekidokiMemory`；在已載入 Qdrant JWT 且能連線至本機轉送連接埠的 PowerShell 執行：
-
-```powershell
-Test-Path Env:\QDRANT_API_KEY
-Test-NetConnection 127.0.0.1 -Port 6333
-$env:QDRANT_URL = "http://127.0.0.1:6333"
-$env:MEMORY_COLLECTION = "sekidoki_memory_multilingual_v1"
-$env:MEMORY_MODE = "read_only"
-$env:MEMORY_CLIENT = "manual"
-Set-Location "$env:LOCALAPPDATA\SekidokiMemory\mcp-v2"
-uv run --no-sync python -m sekidoki_memory.probe
-```
-
-`Test-Path` 應為 True，TCP 測試應成功。probe 先檢查 Collection、指定向量名稱、384 維和 Cosine，再用本地 FastEmbed 做一次只讀搜尋；不輸出記憶內容或 JWT。初次 embedding 可能下載相容的本地模型；原有 FastEmbed cache 可由 `FASTEMBED_CACHE_PATH` 指定。預期輸出 `MEMORY_V2_PROBE_OK`。JWT 到期時，重新使用原本的啟動流程取得 Token。不要將 Token 值寫進 MCP 設定或貼給任何 AI。
-
-## MCP 設定參數
+安裝與設定見 [README](../README.md)。
 
 | 變數 | 說明 |
 |---|---|
-| `QDRANT_URL` | 本地 SSH Tunnel，預設 `http://127.0.0.1:6333`；僅允許 HTTP loopback，拒絕 HTTP redirect 與 proxy |
-| `QDRANT_API_KEY` | 既有 24 小時 JWT，從本機程序環境繼承，不包含在本專案 |
-| `MEMORY_COLLECTION` | 固定 Collection，預設 `sekidoki_memory_multilingual_v1` |
-| `MEMORY_CLIENT` | 例如 codex、claude、antigravity；自動記錄寫入來源，並非防冒用的身分認證 |
-| `MEMORY_MODE` | 預設 `read_only`；隔離環境通過測試後，才明確切換 `read_write` |
-| `FASTEMBED_CACHE_PATH` | 選填，已下載的 FastEmbed 模型快取 |
+| `QDRANT_URL` | 預設 `http://127.0.0.1:6333`；僅允許 HTTP loopback，拒絕 redirect 與 proxy |
+| `QDRANT_API_KEY` | 本機模式填在 `.env`；SSH 模式由啟動器簽發，只存在於程序環境 |
+| `MEMORY_COLLECTION` | 預設 `sekidoki_memory_multilingual_v1` |
+| `MEMORY_CLIENT` | 例如 codex、claude、antigravity；記錄寫入來源，並非身分認證 |
+| `MEMORY_MODE` | 預設 `read_only`；要寫入才設 `read_write` |
+| `FASTEMBED_CACHE_PATH` | 模型快取位置，啟動器預設為版本庫下的 `model-cache/` |
 
-STDIO 命令：（請將 project 路徑換為實際位置）
-
-```text
-uv run --project C:\Users\Taiwania\AppData\Local\SekidokiMemory\mcp-v2 --no-sync sekidoki-memory-mcp
-```
-
-在各 AI 的原生 MCP 設定中分別建立新名稱 `sekidoki-memory-v2`，使用各自的 MEMORY_CLIENT 並繼承 JWT。舊名稱 `sekidoki-memory` 先保留，不必改動。若 AI 由 GUI 啟動，需確定該程序也繼承有效的 JWT 與 SSH Tunnel 環境。MCP server 輸出為 stdio 協定，不應直接從終端輸入交互命令；手動驗證請使用 probe。
+MCP 使用 Python SDK v1（FastMCP），不混用不相容的 SDK v2。
 
 ## 各工具
 
@@ -73,12 +36,16 @@ uv run --project C:\Users\Taiwania\AppData\Local\SekidokiMemory\mcp-v2 --no-sync
 
 秘密偵測僅封鎖部分典型憑證格式，無法取代人類或 Agent 的敏感資訊判斷。永久刪除的歷史資料仍可能存在於快照、NAS 或回收筒直到相應保留期到期。
 
-## 驗收計畫
+## 整合測試
 
-1. 用 Python 3.12 執行純本地單元測試。
-2. 在正式 Collection 僅執行 read_only probe。舊 MCP 不修改也不移除。
-3. 複製隔離的測試環境或建立專用測試 Collection，使用只授權測試資料庫的連線；再設定 read_write。
-4. 測試新增、取得、語意搜尋、metadata 更新、revision 衝突、封存、恢復、單筆刪除，以及兩個 AI 的互操作。
-5. 完成後才切換正式客戶端；不要使用直接 REST 或舊工具寫入來繞過新版 revision 保護。
+會啟動兩個真實 MCP 程序做完整 CRUD，只能對拋棄式的 Qdrant 執行。腳本本身會拒絕其他 URL 與 Collection。
+另開一個終端機，且暫時不要在 `.env` 設定 `SEKIDOKI_SSH_HOST`（腳本不經啟動器，直接讀環境變數）。
 
-本版本的純 Python 模擬 Qdrant 單元測試已執行，但尚未安裝 SDK / FastEmbed 或連線實際 Qdrant v1.20.4；須經上述真實整合測試才能視為正式部署完成。
+```bash
+export QDRANT_API_KEY=integration-test-only-key QDRANT_PORT=16333
+export QDRANT_URL=http://127.0.0.1:16333 MEMORY_COLLECTION=sekidoki_memory_v2_test
+docker compose -p sekidoki-memory-test -f deploy/compose.yaml up -d
+uv run --no-sync python -m sekidoki_memory.init_collection
+uv run --no-sync python tests/integration_crud.py     # 最後應輸出 MEMORY_V2_INTEGRATION_OK
+docker compose -p sekidoki-memory-test -f deploy/compose.yaml down -v
+```

@@ -2,6 +2,7 @@
 name = "sekidoki-memory-mcp"
 version = "0.2.0"
 description = "Local, collection-scoped Qdrant memory MCP with guarded CRUD"
+readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "mcp>=1.20,<2",
@@ -9,6 +10,7 @@ dependencies = [
 ]
 
 [project.scripts]
+sekidoki-memory = "sekidoki_memory.launcher:main"
 sekidoki-memory-mcp = "sekidoki_memory.server:main"
 
 [build-system]
@@ -18,3 +20,17 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/sekidoki_memory"]
 
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+# Verbatim copies of the server files
+extend-exclude = ["deploy/vps"]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.8",
+]
+
+[tool.ruff.lint]
+# Explicit, so a newer ruff does not silently change what CI enforces
+select = ["E4", "E7", "E9", "F", "I", "B"]
