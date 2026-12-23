@@ -11,11 +11,14 @@ import threading
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Callable
+from typing import Callable
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import (
-    HTTPRedirectHandler, ProxyHandler, Request, build_opener,
+    HTTPRedirectHandler,
+    ProxyHandler,
+    Request,
+    build_opener,
 )
 
 DEFAULT_COLLECTION = "sekidoki_memory_multilingual_v1"

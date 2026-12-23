@@ -20,7 +20,8 @@ model-cache/
 
 # Private operator notes (hosts, accounts, NAS layout): never publish
 docs/private/
-mcp-v2/docs/
+# Legacy location: its .venv still runs run-mcp.py for older client configs
+mcp-v2/
 
 # Editors / OS
 .vscode/
