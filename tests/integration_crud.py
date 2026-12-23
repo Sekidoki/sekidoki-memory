@@ -32,11 +32,11 @@ def params(client):
 async def call(session, tool, arguments=None):
     result = await session.call_tool(tool, arguments or {})
 
-    if result.isError:
+    if result.is_error:
         message = result.content[0].text
         raise RuntimeError(f"{tool}: {message}")
 
-    data = getattr(result, "structuredContent", None)
+    data = getattr(result, "structured_content", None)
 
     if data is None:
         data = json.loads(result.content[0].text)
@@ -46,11 +46,15 @@ async def call(session, tool, arguments=None):
 
     return data
 
-async def expect_error(session, tool, arguments):
+async def expect_error(session, tool, arguments, reason):
     result = await session.call_tool(tool, arguments)
 
-    if not result.isError:
+    if not result.is_error:
         raise RuntimeError(f"{tool}: expected rejection")
+
+    message = result.content[0].text
+    if reason not in message:
+        raise RuntimeError(f"{tool}: rejected without its reason: {message}")
 
     print(f"PASS: {tool} rejected unsafe operation")
 
@@ -133,7 +137,7 @@ async def main():
             "id": identity,
             "expected_revision": 1,
             "document": "Stale update must fail",
-        })
+        }, "Memory revision changed")
 
         found = await call(codex, "memory_search", {
             "query": revised,
@@ -172,7 +176,7 @@ async def main():
             "id": identity,
             "expected_revision": 2,
             "confirmation": f"DELETE {identity}",
-        })
+        }, "Archive the exact memory")
 
         archived = await call(claude, "memory_archive", {
             "id": identity,
